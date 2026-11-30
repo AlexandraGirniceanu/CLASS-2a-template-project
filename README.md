@@ -1,240 +1,273 @@
-# CLASS-2a Template Project
 
-## 1. What this is
+# CLASS-2a | Interactive Audio Visualisation
 
-This repository is the starting-point template for the CLASS-2a project: a
-real-time, audio-driven interactive visualisation. You **fork** this
-repository and build your entire project on top of it — it is not a
-reference implementation to copy from, and you are not expected to build
-it from scratch. The uninteresting/boilerplate parts (window setup, the
-render loop, project structure) are solved for you; the parts that are the
-actual point of the unit are left as stubs for you to implement across the
-workshops.
+## 1. Project Overview
 
-This README is written to stand on its own — it does not assume you
-remember anything from a lecture or workshop. If you're working from home,
-outside lab hours, with nobody to ask, everything you need to get set up
-should be here.
+This project is a real-time, interactive audio visualisation developed for the CLASS-2a Models, Methods and Practice in Computer Science unit at Norwich University of the Arts.
 
-## 2. Fork and clone
+The application transforms audio data into a three-dimensional particle sphere that responds to changes in music. The visualisation consists of 1,500 glowing particles, smooth colour transitions and a soft background glow.
 
-**Fork this repository first**, using GitHub's "Fork" button (top-right of
-the repository page on github.com). This creates a copy of it under your
-own GitHub account.
+The project is designed for an interactive exhibition, allowing visitors to explore the relationship between sound, movement and colour.
 
-**Clone your own fork — not this template.** You need your own remote to
-push commits to, and later to export your submission via `git archive`.
-Cloning the original template directly won't let you push anything.
+The application was developed by extending the original CLASS-2a template provided by the university.
 
-Once forked, get the clone URL from **your fork's** GitHub page (the green
-"Code" button → HTTPS tab), then:
+## 2. Main Features
 
-**Windows 11** (PowerShell or Git Bash):
-```powershell
-git clone https://github.com/<your-username>/<your-fork-name>.git
-cd <your-fork-name>
-```
+- Real-time audio analysis.
+- 1,500 GPU-rendered particles.
+- Three-dimensional particle movement.
+- Audio-reactive expansion and contraction.
+- Six interchangeable colour palettes.
+- Smooth colour transitions.
+- Interactive particle bursts.
+- On-screen visitor instructions.
+- Mouse and keyboard interaction.
+- Synchronised audio playback.
+- Continuous music looping.
+- Delta-time-based animation.
+- Real-time FPS monitoring.
 
-**macOS** (Terminal):
-```bash
-git clone https://github.com/<your-username>/<your-fork-name>.git
-cd <your-fork-name>
-```
+## 3. Installation and Setup
 
-**Arch Linux** (any terminal):
-```bash
-git clone https://github.com/<your-username>/<your-fork-name>.git
-cd <your-fork-name>
-```
+### Requirements
 
-The command itself is identical everywhere — the differences between
-platforms in this project are all in *installing tools*, not in git usage
-itself (covered below, and in §11).
+- Python compatible with the project's pyproject.toml.
+- uv package and environment manager.
+- A graphics device supporting OpenGL 3.3.
+- Keyboard or mouse.
+- Speakers or headphones.
 
-On the **NUA lab machines**, git should already be installed — if `git` is
-not recognised as a command, don't try to install it yourself (you don't
-have admin rights on lab machines); contact Danny or Jawwad instead. On your
-**own machine**, if you don't already have git, install it from
-[git-scm.com](https://git-scm.com/downloads) (Windows/Mac) or via your
-package manager (`sudo pacman -S git` on Arch).
+All required Python dependencies are included in pyproject.toml and uv.lock.
 
-## 3. GitHub authentication
+### Running the Application
 
-You have an NUA-issued GitHub account, but you almost certainly don't have
-an SSH key or a Personal Access Token (PAT) set up yet. This project uses
-**HTTPS + a Personal Access Token** for authentication — not SSH keys, and
-not GitHub Desktop. HTTPS+PAT needs no key-generation step, and a single
-CLI workflow is far easier to support consistently across Windows/Mac/Arch
-than a GUI app whose stored login may need re-establishing after a lab
-machine wipe (see §6).
+Open the project folder in Visual Studio Code.
 
-**You will need to do this more than once** — lab machine state doesn't
-persist (§6), so a cached credential there can disappear. Don't treat this
-as one-time setup.
-
-### Generating a PAT
-
-1. On GitHub, go to **Settings → Developer settings → Personal access
-   tokens → Fine-grained tokens** (or "Tokens (classic)" if you prefer —
-   either works for this).
-2. Generate a new token, scoped to at least read/write access on your fork.
-3. **Copy the token immediately** — GitHub only shows it once. Treat it
-   like a password; don't commit it anywhere or paste it into chat/files
-   in the repo.
-
-### Using it with git
-
-The first time you `git clone` (over HTTPS) or `git push` and are prompted
-for credentials, enter your GitHub **username**, and for the password,
-paste your **PAT** (not your actual GitHub password — that won't work).
-
-### Caching your credential per OS
-
-So you're not retyping the token every single push:
-
-- **Windows:** modern Git for Windows installs come with Git Credential
-  Manager already enabled — it should just work after the first successful
-  authentication. If not, run:
-  ```powershell
-  git config --global credential.helper manager
-  ```
-- **macOS:**
-  ```bash
-  git config --global credential.helper osxkeychain
-  ```
-- **Arch Linux:** the simplest option with nothing extra to build is an
-  in-memory cache:
-  ```bash
-  git config --global credential.helper 'cache --timeout=3600'
-  ```
-  If you want it to persist across reboots, `libsecret` is the more
-  proper option, but it requires building git's `credential-libsecret`
-  helper yourself (check the AUR for a prebuilt package first) — the
-  cache helper above is a perfectly reasonable default if you'd rather
-  not bother.
-
-## 4. Setup
-
-From inside your cloned fork:
+Open the integrated terminal and run:
 
 ```bash
 uv sync
+```
+
+This creates the virtual environment and installs the required dependencies.
+
+To launch the application, run:
+
+```bash
 uv run python main.py
 ```
 
-That's it — `uv sync` reads `pyproject.toml`, creates a `.venv`, and
-installs every dependency the project needs. `uv run python main.py`
-launches the project inside that environment without you needing to
-manually activate anything.
+The music and visualisation will start automatically.
 
-(If you don't have `uv` installed yet, see
-[the official install instructions](https://docs.astral.sh/uv/getting-started/installation/)
-— on a lab machine, check with Danny or Jawwad first if it isn't already
-present, since you won't have admin rights to install it yourself.)
+## 4. Visitor Controls
 
-**On a fresh, unmodified clone, `uv run python main.py` opens a blank
-window.** The terminal prints one line saying the audio pipeline isn't
-implemented yet and a blank feature source is being used instead — that's
-expected, see §8. Closing the window or pressing Esc exits cleanly.
+| Control | Action |
+| --- | --- |
+| Space | Change colour palette and release particles |
+| Click the on-screen button | Change colour palette and release particles |
+| Escape | Close the application |
 
-## 5. Windows lab troubleshooting note
+The application includes an on-screen button to help visitors understand how to interact without requiring separate instructions.
 
-If `uv sync` fails with an error mentioning a missing compiler or build
-toolchain, this most likely means the Python version on that machine falls
-outside the range this project supports (see `pyproject.toml`'s
-`requires-python`). **Don't attempt to fix a missing build toolchain
-yourself** — you don't have admin rights to install one on a lab machine
-anyway. Contact Danny or Jawwad instead.
+When the visitor changes the colour, the particles expand outwards before gradually returning to the sphere.
 
-## 6. Working across lab and home machines
+## 5. Audio Source
 
-**Lab machine local state is not persistent and gets wiped
-unpredictably.** Anything you haven't committed and pushed to your fork
-can be lost without warning. Commit and push *frequently* — don't treat a
-lab machine's disk as storage for work in progress.
+Audio track: Wonders of the Earth
 
-Working on a **home machine** follows exactly the same steps as a lab
-machine — fork, clone, authenticate, `uv sync`, run. It's not a special
-case. The one thing that *is* different: don't assume anything is already
-installed on your home machine just because it's present in the lab. Git,
-`uv`, VSCode, a working Python installation — check for all of them
-yourself and install what's missing (§2, §4, §11).
+Audio file: grand_project-wonders-of-the-earth-550792.mp3
 
-## 7. Project structure overview
+Sample rate: 22,050 Hz
 
+Duration: Approximately 149.60 seconds
+
+Analysis window size: 1,024 samples
+
+The audio is loaded using librosa and analysed using NumPy. The application extracts audio features in real time using the current playback position.
+
+The track automatically restarts near the end to support continuous exhibition use.
+
+## 6. Audio Feature Mapping
+
+| Audio Feature | Visual Response |
+| --- | --- |
+| RMS amplitude | Overall particle sphere size |
+| Bass frequencies | Outward expansion |
+| Mid frequencies | Organic shape deformation |
+| Treble frequencies | Small particle vibrations |
+| Onset detection | Short outward pulses |
+
+The audio features are normalised and smoothed before being passed to the rendering engine. This reduces sudden changes and creates more natural movement.
+
+Frequency analysis is performed using the Fast Fourier Transform (FFT).
+
+The frequency ranges are divided into:
+
+- Bass: Below 250 Hz.
+- Mid: 250 Hz to below 2,000 Hz.
+- Treble: 2,000 Hz and above.
+
+The audio pipeline also extracts peak amplitude, spectral centroid and 160 frequency bands as part of the technical development.
+
+## 7. Visual Design
+
+The original visualisation used a glowing wireframe mesh that changed shape in response to music.
+
+During development, I decided to simplify the design by replacing the mesh with a particle-based sphere. This created a softer and more organic appearance while retaining the relationship between sound and movement.
+
+The final design uses six colour palettes:
+
+- Pink
+- Blue
+- Orange
+- Purple
+- Red
+- Teal
+
+Pink is the default colour palette.
+
+The particle burst provides immediate visual feedback when visitors interact with the application.
+
+## 8. Technologies Used
+
+| Technology | Purpose |
+| --- | --- |
+| Python | Main programming language |
+| NumPy | Numerical processing and FFT analysis |
+| librosa | Audio loading and analysis |
+| ModernGL | GPU-based rendering |
+| ModernGL Window | Window and graphics context management |
+| Pyglet | Audio playback and window integration |
+| GLSL | Particle and background shaders |
+| uv | Dependency and environment management |
+| Git and GitHub | Version control |
+| Visual Studio Code | Development environment |
+
+## 9. Project Structure
+
+```text
+CLASS-2a-template-project/
+│
+├── audio/
+│   ├── pipeline.py
+│   ├── track.wav
+│   └── grand_project-wonders-of-the-earth-550792.mp3
+│
+├── engines/
+│   ├── base_engine.py
+│   ├── modern_gl_engine.py
+│   ├── pygame_engine.py
+│   └── pyglet_engine.py
+│
+├── main.py
+├── scratch_spectrum.py
+├── test_amplitude.py
+├── pyproject.toml
+├── uv.lock
+├── LICENSE
+└── README.md
 ```
-main.py              # wires the pipeline and your chosen engine together
-audio/
-├── pipeline.py       # AudioPipeline — loads audio, extracts features
-└── track.wav         # placeholder audio — replace with your own (§10)
-engines/
-├── base_engine.py    # shared engine interface + the run loop itself
-├── pygame_engine.py  # PyGame engine stub
-├── pyglet_engine.py  # Pyglet engine stub
-└── modern_gl_engine.py  # ModernGL engine stub
-```
 
-## 8. What's implemented vs what you must implement
+### main.py
 
-**Implemented for you:**
-- All three engine stubs (`pygame_engine.py`, `pyglet_engine.py`,
-  `modern_gl_engine.py`) open a window at a stable frame rate and close
-  cleanly on window-close or Esc. They do nothing else — no drawing beyond
-  a blank background.
-- `engines/base_engine.py`'s `run()` method — the loop/timing mechanism
-  every engine shares. You shouldn't need to touch this.
+Manages audio playback, synchronisation, application configuration and music looping.
 
-**Left for you to implement:**
-- `AudioPipeline.load()` and `AudioPipeline.get_features()` in
-  `audio/pipeline.py` — both currently `raise NotImplementedError`. These
-  are your first tasks. They're intentionally left for you, not missing by
-  accident.
+### audio/pipeline.py
 
-Until they're implemented, `main.py` falls back to a blank feature source,
-which is why a fresh clone opens an empty window and prints a "not
-implemented yet" message rather than crashing. That message is telling you
-where to start.
+Loads the audio file and extracts amplitude, frequency and onset features.
 
-## 9. How to switch engines
+### engines/base_engine.py
 
-Near the top of `main.py`:
+Manages the main application loop, delta time and FPS measurements.
 
-```python
-ENGINE: type[BaseEngine] = PygameEngine
-```
+### engines/modern_gl_engine.py
 
-Change this to `PygletEngine` or `ModernGLEngine` to switch tiers. This is
-a **one-time project decision**, not something to toggle per run — commit
-to one engine and build on it. Your choice should be visible in your
-fork's commit history, not switched back and forth.
+Manages the particle system, shaders, colour palettes, background lighting and visitor interaction.
 
-## 10. Where your audio file goes
+The other rendering engines and testing scripts have been retained as part of the original template and development process.
 
-Put your chosen audio file in the `audio/` directory, and update
-`AUDIO_FILE` in `main.py` to point at it. The placeholder `track.wav`
-shipped with this template is not meant to be your project's actual audio
-— replace it with the file you're actually working with.
+## 10. Performance
 
-Your chosen audio file must be included in your final submission (it's
-part of what `git archive` exports), so make sure it's committed to your
-fork like any other project file.
+The application targets 60 frames per second.
 
-## 11. VSCode setup
+During development, an earlier Pyglet visualisation achieved approximately 2 to 4 FPS on my laptop. I changed to ModernGL to improve rendering performance.
 
-1. Install the **Python extension** for VSCode (Extensions panel, search
-   "Python", the one published by Microsoft).
-2. Open your cloned fork as a **folder** in VSCode (File → Open Folder),
-   not as a single file.
-3. Select the `uv`-managed virtual environment as your interpreter:
-   Command Palette (Ctrl+Shift+P / Cmd+Shift+P) → "Python: Select
-   Interpreter" → choose the one inside your project's `.venv` folder.
-   This matters for IntelliSense and debugging to work correctly against
-   the packages `uv sync` actually installed.
-4. Run the project via the **integrated terminal** (`` Ctrl+` ``), using
-   `uv run python main.py` — not VSCode's built-in Run button, which may
-   not respect the `uv`-managed environment without extra configuration.
+The final particle visualisation generally achieved approximately 58 FPS during testing, with occasional lower readings.
 
-On the NUA lab machines, VSCode is likely already installed — if it isn't,
-check with Danny or Jawwad rather than trying to install it yourself (no admin
-rights). On your own machine, install it from
-[code.visualstudio.com](https://code.visualstudio.com/).
+The particle positions and visual effects are calculated using GPU shaders. Delta time is used to maintain consistent animation speed when the frame rate changes.
+
+## 11. Testing
+
+The final application was tested for:
+
+- Successful application startup.
+- Audio playback and synchronisation.
+- Audio-reactive particle movement.
+- Keyboard interaction.
+- Mouse interaction.
+- Colour transitions.
+- Particle burst animation.
+- Continuous music looping.
+- Rendering performance.
+- Application shutdown.
+
+The application was tested on a Windows computer with integrated graphics.
+
+Windowed mode is supported. Full-screen compatibility may depend on the installed versions of Pyglet and ModernGL Window.
+
+## 12. Development Process
+
+The project was developed through the CLASS-2a technical workshops, covering:
+
+1. Development environment setup.
+2. Audio loading and amplitude extraction.
+3. Frequency analysis and onset detection.
+4. Real-time rendering and delta time.
+5. Audio-to-visual mapping.
+6. Visual design development.
+7. Visitor interaction and performance testing.
+
+GitHub was used throughout development to record changes and maintain a history of the project.
+
+The original wireframe design was preserved before developing the final particle visualisation on a separate branch.
+
+## 13. Supporting Documentation
+
+Additional project evidence is provided separately:
+
+- Technical Workshop Tasks.
+- Supporting Documentation.
+- Reflective Learning Summary.
+
+These documents explain the development process, technical decisions, testing, design rationale and personal learning.
+
+## 14. Acknowledgements
+
+This project was developed using the original CLASS-2a template provided by Norwich University of the Arts.
+
+Technical development was supported by the university workshops and the documentation for the following libraries:
+
+- Python: https://docs.python.org/
+- NumPy: https://numpy.org/doc/
+- librosa: https://librosa.org/doc/
+- ModernGL: https://moderngl.readthedocs.io/
+- Pyglet: https://pyglet.readthedocs.io/
+- uv: https://docs.astral.sh/uv/
+
+## 15. Audio Attribution
+
+Track: Wonders of the Earth
+
+Artist: Grand Project
+
+Audio source and licence details to be confirmed before final submission.
+
+## 16. Academic Context
+
+University: Norwich University of the Arts
+
+Course: BSc (Hons) Computer Science
+
+Unit: CLASS-2a Models, Methods and Practice in Computer Science
+
+Academic Year: 2026/2027
