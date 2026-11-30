@@ -8,7 +8,7 @@ import numpy as np
 from engines.base_engine import BaseEngine
 
 
-VERTEX_SHADER = """
+QUAD_VERTEX = """
 #version 330
 
 in vec2 in_position;
@@ -19,396 +19,332 @@ void main() {
 """
 
 
-FRAGMENT_SHADER = """
+BACKGROUND = """
 #version 330
 
 uniform vec2 resolution;
-uniform float time;
-uniform float bass;
-uniform float mid;
-uniform float treble;
-uniform float onset;
-uniform float amplitude;
 uniform vec3 palette[4];
+uniform float amplitude;
 
 out vec4 fragColor;
 
-#define PI 3.14159265359
-
-vec3 gradient(float t) {
-    float p = clamp(t, 0.0, 0.9999) * 3.0;
-    int i = int(floor(p));
-    return mix(palette[i], palette[i + 1], fract(p));
-}
-
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float meshLine(float v, float frequency, float thickness) {
-    float s = abs(sin(v * frequency));
-    float aa = max(fwidth(s) * 1.1, 0.003);
-    return 1.0 - smoothstep(thickness, thickness + aa, s);
-}
-
-float waveShape(float a) {
-    return (
-        sin(a * 3.0 - time * 0.30)
-        * (0.012 + bass * 0.055)
-        +
-        sin(a * 5.0 + time * 0.42)
-        * (0.009 + mid * 0.045)
-        +
-        sin(a * 8.0 - time * 0.60)
-        * (0.003 + treble * 0.017)
-    );
-}
-
-float backgroundMesh(vec2 uv) {
-    float result = 0.0;
-
-    for (int i = 0; i < 12; i++) {
-        float f = float(i);
-
-        float curve =
-            0.13 * sin(uv.x * 3.0 + time * 0.12)
-            +
-            0.065 * sin(
-                uv.x * 6.0 - time * 0.16 + f * 0.09
-            )
-            +
-            (f - 5.5) * 0.017;
-
-        float d = abs(uv.y - curve);
-
-        result += exp(-d * 115.0);
-    }
-
-    return result;
-}
-
 void main() {
-    vec2 uv = (
+    vec2 p = (
         gl_FragCoord.xy - resolution * 0.5
-    ) / min(resolution.x, resolution.y);
+    ) / resolution.y;
 
-    float r = length(uv);
+    p.y -= 0.045;
 
-    float energy = clamp(
-        amplitude * 0.6 + bass * 0.4,
-        0.0,
-        1.0
-    );
+    float glow = exp(-dot(p, p) * 9.0);
 
-    vec3 darkPlum = vec3(0.009, 0.003, 0.015);
-    vec3 burgundy = palette[0] * 0.18;
-    vec3 magenta = palette[1] * 0.25;
+    vec3 colour = vec3(0.008, 0.005, 0.012);
 
-    vec3 colour = mix(
-        darkPlum + burgundy,
-        darkPlum + magenta,
-        smoothstep(-0.65, 0.75, uv.y)
-    );
+    colour += palette[0] * glow * 0.28;
 
-    float backgroundLight = exp(
-        -dot(
-            uv * vec2(0.85, 1.0),
-            uv * vec2(0.85, 1.0)
-        ) * 2.0
-    );
+    colour += palette[1] * glow
+        * (0.06 + amplitude * 0.09);
 
-    colour += (
-        palette[1]
-        * backgroundLight
-        * (0.24 + energy * 0.18)
-    );
+    colour += palette[2]
+        * exp(-dot(p, p) * 28.0) * 0.035;
 
-    float upperGlow = exp(
-        -length(uv - vec2(0.0, 0.17)) * 4.0
-    );
-
-    colour += palette[2] * upperGlow * 0.075;
-
-    float waves = backgroundMesh(uv);
-
-    float sideFade = smoothstep(
-        0.18,
-        0.55,
-        abs(uv.x)
-    );
-
-    colour += (
-        palette[2]
-        * waves
-        * sideFade
-        * (0.075 + amplitude * 0.05)
-    );
-
-    vec2 starGrid = uv * 38.0;
-    vec2 starCell = floor(starGrid);
-    vec2 starLocal = fract(starGrid) - 0.5;
-
-    float randomStar = hash21(starCell);
-
-    float star = step(0.978, randomStar);
-
-    float starGlow = exp(
-        -length(starLocal) * 18.0
-    );
-
-    float twinkle = (
-        0.65
-        + 0.35 * sin(
-            time * 0.7 + randomStar * 20.0
-        )
-    );
-
-    colour += (
-        palette[3]
-        * star
-        * starGlow
-        * twinkle
-        * 0.65
-    );
-
-    float floorGlow = exp(
-        -pow(uv.x / 0.24, 2.0) * 2.0
-        -pow((uv.y + 0.46) / 0.055, 2.0) * 2.0
-    );
-
-    float floorCore = exp(
-        -pow(uv.x / 0.16, 2.0) * 2.0
-        -pow((uv.y + 0.46) / 0.012, 2.0) * 2.0
-    );
-
-    colour += palette[2] * floorGlow * 0.55;
-    colour += palette[3] * floorCore * 0.55;
-
-    float rotation = time * 0.035;
-
-    float ca = cos(rotation);
-    float sa = sin(rotation);
-
-    vec2 p = mat2(
-        ca, -sa,
-        sa, ca
-    ) * uv;
-
-    float angle = atan(p.y, p.x);
-    float distanceToCentre = length(p);
-
-    float radius =
-        0.335
-        + amplitude * 0.06
-        + bass * 0.075
-        + onset * 0.018
-        + waveShape(angle);
-
-    float sd = distanceToCentre - radius;
-
-    float mask = 1.0 - smoothstep(
-        -0.005,
-        0.009,
-        sd
-    );
-
-    vec2 sphereUV = p / max(radius, 0.1);
-
-    float radialSq = dot(sphereUV, sphereUV);
-
-    float z = sqrt(
-        max(0.0, 1.0 - radialSq)
-    );
-
-    float latitude = acos(
-        clamp(sphereUV.y, -1.0, 1.0)
-    );
-
-    float longitude = atan(
-        z,
-        sphereUV.x
-    );
-
-    float twist =
-        0.13 * sin(
-            latitude * 3.0 + time * 0.24
-        )
-        +
-        mid * 0.34 * sin(
-            latitude * 4.0 + time * 0.55
-        );
-
-    float ripple = treble * 0.055 * sin(
-        latitude * 15.0 - time * 1.4
-    );
-
-    float latLines = meshLine(
-        latitude + ripple,
-        16.0,
-        0.045
-    );
-
-    float lonLines = meshLine(
-        longitude + twist,
-        23.0,
-        0.045
-    );
-
-    float diagonalLines = meshLine(
-        latitude * 0.8
-        + longitude * 0.55
-        + twist,
-        18.0,
-        0.025
-    );
-
-    float wire = max(
-        latLines,
-        max(lonLines, diagonalLines * 0.42)
-    );
-
-    float innerWire = max(
-        meshLine(
-            latitude + time * 0.018,
-            12.0,
-            0.035
-        ),
-        meshLine(
-            longitude - time * 0.016,
-            17.0,
-            0.035
-        )
-    );
-
-    float innerMask = (
-        1.0 - smoothstep(
-            0.48,
-            0.82,
-            sqrt(radialSq)
-        )
-    );
-
-    vec3 meshColour = gradient(
-        clamp(
-            0.38
-            + 0.40 * sphereUV.y
-            + 0.22 * z,
-            0.0,
-            1.0
-        )
-    );
-
-    float surfaceLight = 0.55 + 0.45 * z;
-
-    float innerHaze = exp(
-        -radialSq * 2.0
-    ) * mask;
-
-    colour += (
-        palette[2]
-        * innerHaze
-        * (0.16 + amplitude * 0.20)
-    );
-
-    colour += (
-        palette[3]
-        * innerWire
-        * innerMask
-        * mask
-        * 0.34
-    );
-
-    colour += (
-        meshColour
-        * wire
-        * mask
-        * surfaceLight
-        * (1.75 + amplitude * 0.85)
-    );
-
-    float meshHighlight = (
-        pow(wire, 2.0)
-        * mask
-        * (0.3 + 0.7 * z)
-    );
-
-    colour += (
-        palette[3]
-        * meshHighlight
-        * (0.35 + energy * 0.25)
-    );
-
-    float wideBloom = exp(
-        -abs(sd) * 9.0
-    );
-
-    float mediumBloom = exp(
-        -abs(sd) * 23.0
-    );
-
-    float closeBloom = exp(
-        -abs(sd) * 65.0
-    );
-
-    float sharpRim = exp(
-        -abs(sd) * 190.0
-    );
-
-    colour += (
-        palette[1]
-        * wideBloom
-        * (0.25 + energy * 0.25)
-    );
-
-    colour += (
-        palette[2]
-        * mediumBloom
-        * (0.38 + energy * 0.40)
-    );
-
-    colour += (
-        palette[3]
-        * closeBloom
-        * (0.50 + amplitude * 0.35)
-    );
-
-    colour += (
-        palette[3]
-        * sharpRim
-        * (0.65 + onset * 0.30)
-    );
-
-    float topHighlight = smoothstep(
-        -0.1,
-        0.8,
-        sphereUV.y
-    );
-
-    colour += (
-        palette[3]
-        * sharpRim
-        * topHighlight
-        * 0.50
-    );
-
-    float vignette = 1.0 - 0.28 * smoothstep(
-        0.30,
-        1.0,
-        r
-    );
-
-    colour *= vignette;
-
-    colour = 1.0 - exp(-colour);
+    colour += palette[3] * glow * 0.004;
 
     fragColor = vec4(colour, 1.0);
 }
 """
 
 
+PARTICLE_VERTEX = """
+#version 330
+
+in vec3 in_position;
+in vec3 in_random;
+
+uniform vec2 resolution;
+
+uniform float time;
+uniform float amplitude;
+uniform float bass;
+uniform float mid;
+uniform float treble;
+uniform float onset;
+uniform float burst;
+
+out float brightness;
+out float shade;
+
+void main() {
+    vec3 p = in_position;
+
+    float a = time * 0.16;
+
+    p.xz = mat2(
+        cos(a), -sin(a),
+        sin(a), cos(a)
+    ) * p.xz;
+
+    float phase = in_random.x * 6.28318;
+
+    p += 0.035 * sin(
+        p.yzx * 5.0 + time * 0.7 + phase
+    );
+
+    p.x += mid * 0.10 * sin(
+        p.y * 4.0 + time
+    );
+
+    p.y += mid * 0.07 * sin(
+        p.z * 4.0 - time
+    );
+
+    p += treble * 0.018 * sin(
+        time * 12.0 + phase + p.zxy * 9.0
+    );
+
+    float radius =
+        0.19
+        + amplitude * 0.105
+        + bass * 0.045
+        + onset * 0.025;
+
+    float spread = sin(
+        3.14159265 * clamp(
+            burst / 2.2, 0.0, 1.0
+        )
+    );
+
+    p *= radius + spread * (
+        0.06 + in_random.y * 0.22
+    );
+
+    float perspective = 1.0 / (
+        1.0 - p.z * 0.65
+    );
+
+    vec2 pos = p.xy * perspective;
+
+    pos.y += 0.045;
+
+    gl_Position = vec4(
+        pos * 2.0 * vec2(
+            resolution.y / resolution.x,
+            1.0
+        ),
+        0.0,
+        1.0
+    );
+
+    gl_PointSize = (
+        2.8 + in_random.z * 5.5
+    ) * perspective * clamp(
+        resolution.y / 720.0,
+        0.7,
+        2.0
+    );
+
+    brightness = (
+        0.22 + in_random.z * 0.55
+    ) * clamp(
+        0.8 + p.z,
+        0.4,
+        1.2
+    );
+
+    shade = in_random.y;
+}
+"""
+
+
+PARTICLE_FRAGMENT = """
+#version 330
+
+uniform vec3 palette[4];
+
+in float brightness;
+in float shade;
+
+out vec4 fragColor;
+
+void main() {
+    float r = length(
+        gl_PointCoord - 0.5
+    ) * 2.0;
+
+    float core = exp(-r * r * 15.0);
+
+    float halo = exp(-r * r * 4.0)
+        * (1.0 - smoothstep(0.65, 1.0, r));
+
+    vec3 colour = mix(
+        palette[2],
+        palette[3],
+        shade
+    );
+
+    fragColor = vec4(
+        colour
+        * (core + halo * 0.23)
+        * brightness,
+        1.0
+    );
+}
+"""
+
+
+BUTTON_FRAGMENT = """
+#version 330
+
+uniform vec2 resolution;
+uniform vec3 palette[4];
+uniform sampler2D label_texture;
+
+out vec4 fragColor;
+
+void main() {
+    vec2 p = gl_FragCoord.xy - vec2(
+        resolution.x * 0.5,
+        resolution.y * 0.075
+    );
+
+    vec2 half_size = vec2(
+        min(180.0, resolution.x * 0.46),
+        21.0
+    );
+
+    vec2 q = abs(p) - half_size + 12.0;
+
+    float d = length(max(q, 0.0))
+        + min(max(q.x, q.y), 0.0)
+        - 12.0;
+
+    if (d > 1.0) {
+        discard;
+    }
+
+    float edge = 1.0 - smoothstep(
+        0.0, 1.5, abs(d)
+    );
+
+    vec2 uv = p / (half_size * 2.0) + 0.5;
+
+    float label = texture(
+        label_texture, uv
+    ).r;
+
+    vec3 colour = mix(
+        vec3(0.025, 0.018, 0.03),
+        palette[1],
+        0.13
+    );
+
+    colour = mix(
+        colour,
+        palette[2],
+        edge * 0.65
+    );
+
+    colour = mix(
+        colour,
+        mix(palette[3], vec3(1.0), 0.45),
+        label
+    );
+
+    fragColor = vec4(colour, 1.0);
+}
+"""
+
+
+GLYPHS = {
+    "A": [
+        "01110", "10001", "10001",
+        "11111", "10001", "10001", "10001"
+    ],
+    "C": [
+        "01111", "10000", "10000",
+        "10000", "10000", "10000", "01111"
+    ],
+    "E": [
+        "11111", "10000", "10000",
+        "11110", "10000", "10000", "11111"
+    ],
+    "G": [
+        "01110", "10001", "10000",
+        "10111", "10001", "10001", "01110"
+    ],
+    "H": [
+        "10001", "10001", "10001",
+        "11111", "10001", "10001", "10001"
+    ],
+    "L": [
+        "10000", "10000", "10000",
+        "10000", "10000", "10000", "11111"
+    ],
+    "N": [
+        "10001", "11001", "10101",
+        "10011", "10001", "10001", "10001"
+    ],
+    "O": [
+        "01110", "10001", "10001",
+        "10001", "10001", "10001", "01110"
+    ],
+    "P": [
+        "11110", "10001", "10001",
+        "11110", "10000", "10000", "10000"
+    ],
+    "R": [
+        "11110", "10001", "10001",
+        "11110", "10100", "10010", "10001"
+    ],
+    "S": [
+        "01111", "10000", "10000",
+        "01110", "00001", "00001", "11110"
+    ],
+    "T": [
+        "11111", "00100", "00100",
+        "00100", "00100", "00100", "00100"
+    ],
+    "U": [
+        "10001", "10001", "10001",
+        "10001", "10001", "10001", "01110"
+    ],
+}
+
+
+def make_label():
+    text = "PRESS SPACE TO CHANGE COLOUR"
+
+    pixels = np.zeros(
+        (42, 360),
+        dtype=np.uint8
+    )
+
+    scale = 2
+
+    x = (
+        360 - (len(text) * 6 - 1) * scale
+    ) // 2
+
+    for char in text:
+        for row, line in enumerate(
+            GLYPHS.get(char, [])
+        ):
+            for col, value in enumerate(line):
+                if value == "1":
+                    pixels[
+                        14 + row * scale:
+                        14 + (row + 1) * scale,
+
+                        x + col * scale:
+                        x + (col + 1) * scale
+                    ] = 255
+
+        x += 6 * scale
+
+    return np.flipud(pixels).copy()
+
+
 class ModernGLEngine(BaseEngine):
+
     PALETTES = [
         [
             (100, 20, 61),
@@ -455,6 +391,7 @@ class ModernGLEngine(BaseEngine):
         title: str,
         target_fps: int = 60,
     ) -> None:
+
         super().__init__(
             width,
             height,
@@ -464,12 +401,10 @@ class ModernGLEngine(BaseEngine):
 
         self.palette_index = 0
 
-        self.palette_data = (
-            np.asarray(
-                self.PALETTES,
-                dtype=np.float32,
-            ) / 255.0
-        )
+        self.palette_data = np.asarray(
+            self.PALETTES,
+            dtype=np.float32,
+        ) / 255.0
 
         self.current_palette = (
             self.palette_data[0].copy()
@@ -494,17 +429,19 @@ class ModernGLEngine(BaseEngine):
         self._should_close = False
 
     def setup(self) -> None:
-        mglw.settings.WINDOW["class"] = (
-            "moderngl_window.context.pyglet.Window"
-        )
 
-        mglw.settings.WINDOW["size"] = (
-            self.width,
-            self.height,
-        )
-
-        mglw.settings.WINDOW["title"] = self.title
-        mglw.settings.WINDOW["resizable"] = True
+        mglw.settings.WINDOW.update({
+            "class": (
+                "moderngl_window.context.pyglet.Window"
+            ),
+            "size": (
+                self.width,
+                self.height,
+            ),
+            "title": self.title,
+            "resizable": True,
+            "fullscreen": False,
+        })
 
         self.window = (
             mglw.create_window_from_settings()
@@ -516,44 +453,140 @@ class ModernGLEngine(BaseEngine):
             self._on_key_event
         )
 
-        self.program = self.ctx.program(
-            vertex_shader=VERTEX_SHADER,
-            fragment_shader=FRAGMENT_SHADER,
+        self.window.mouse_press_event_func = (
+            self._on_mouse_press
         )
 
-        vertices = np.array(
+        self.burst_time = 2.2
+
+        self.background = self.ctx.program(
+            vertex_shader=QUAD_VERTEX,
+            fragment_shader=BACKGROUND,
+        )
+
+        self.particles = self.ctx.program(
+            vertex_shader=PARTICLE_VERTEX,
+            fragment_shader=PARTICLE_FRAGMENT,
+        )
+
+        self.button = self.ctx.program(
+            vertex_shader=QUAD_VERTEX,
+            fragment_shader=BUTTON_FRAGMENT,
+        )
+
+        quad = np.array(
             [
-                -1.0, -1.0,
-                 1.0, -1.0,
-                -1.0,  1.0,
-                 1.0,  1.0,
+                -1, -1,
+                 1, -1,
+                -1,  1,
+                 1,  1,
             ],
             dtype="f4",
         )
 
         self.vbo = self.ctx.buffer(
-            vertices.tobytes()
+            quad.tobytes()
         )
 
-        self.vao = self.ctx.vertex_array(
-            self.program,
-            [
-                (
-                    self.vbo,
-                    "2f",
-                    "in_position",
-                )
-            ],
+        self.background_vao = (
+            self.ctx.vertex_array(
+                self.background,
+                [
+                    (
+                        self.vbo,
+                        "2f",
+                        "in_position",
+                    )
+                ],
+            )
         )
+
+        self.button_vao = (
+            self.ctx.vertex_array(
+                self.button,
+                [
+                    (
+                        self.vbo,
+                        "2f",
+                        "in_position",
+                    )
+                ],
+            )
+        )
+
+        rng = np.random.default_rng(42)
+
+        points = rng.normal(
+            size=(1500, 3)
+        )
+
+        points /= np.linalg.norm(
+            points,
+            axis=1,
+            keepdims=True,
+        )
+
+        points *= (
+            rng.random((1500, 1)) ** 0.23
+        )
+
+        data = np.column_stack(
+            (
+                points,
+                rng.random((1500, 3)),
+            )
+        ).astype("f4")
+
+        self.particle_vbo = self.ctx.buffer(
+            data.tobytes()
+        )
+
+        self.particle_vao = (
+            self.ctx.vertex_array(
+                self.particles,
+                [
+                    (
+                        self.particle_vbo,
+                        "3f 3f",
+                        "in_position",
+                        "in_random",
+                    )
+                ],
+            )
+        )
+
+        self.label = self.ctx.texture(
+            (360, 42),
+            1,
+            make_label().tobytes(),
+        )
+
+        self.label.filter = (
+            moderngl.LINEAR,
+            moderngl.LINEAR,
+        )
+
+        self.button[
+            "label_texture"
+        ].value = 0
 
         self.update_uniforms()
+
+    def change_colour(self):
+
+        self.palette_index = (
+            self.palette_index + 1
+        ) % len(self.PALETTES)
+
+        self.burst_time = 0.0
 
     def _on_key_event(
         self,
         key,
         action,
         modifiers,
-    ) -> None:
+    ):
+
         if action != self.window.keys.ACTION_PRESS:
             return
 
@@ -561,11 +594,28 @@ class ModernGLEngine(BaseEngine):
             self._should_close = True
 
         elif key == self.window.keys.SPACE:
-            self.palette_index = (
-                self.palette_index + 1
-            ) % len(self.PALETTES)
+            self.change_colour()
+
+    def _on_mouse_press(
+        self,
+        x,
+        y,
+        button,
+    ):
+
+        w, h = self.window.size
+
+        if (
+            button == 1
+            and abs(x - w / 2) <= min(
+                180, w * 0.46
+            )
+            and abs(y - h * 0.925) <= 21
+        ):
+            self.change_colour()
 
     def handle_events(self) -> bool:
+
         return not (
             self.window.is_closing
             or self._should_close
@@ -576,12 +626,18 @@ class ModernGLEngine(BaseEngine):
         audio_features: dict,
         delta_time: float,
     ) -> None:
+
         delta_time = min(
             max(delta_time, 0.0),
             0.1,
         )
 
         self.animation_time += delta_time
+
+        self.burst_time = min(
+            2.2,
+            self.burst_time + delta_time,
+        )
 
         colour_fraction = (
             1.0 - math.exp(-3.5 * delta_time)
@@ -592,7 +648,10 @@ class ModernGLEngine(BaseEngine):
             - self.current_palette
         ) * colour_fraction
 
-        def normalise_feature(name: str) -> float:
+        def normalise_feature(
+            name: str
+        ) -> float:
+
             value = float(
                 audio_features.get(name, 0.0)
             )
@@ -606,12 +665,14 @@ class ModernGLEngine(BaseEngine):
 
             if value > scale:
                 scale = value
+
             else:
                 scale *= math.exp(
                     -0.15 * delta_time
                 )
 
             scale = max(scale, 0.000001)
+
             self.feature_scales[name] = scale
 
             return min(1.0, value / scale)
@@ -621,13 +682,16 @@ class ModernGLEngine(BaseEngine):
             "mid": normalise_feature("mid"),
             "treble": normalise_feature("treble"),
             "onset": normalise_feature("onset"),
-            "amplitude": normalise_feature("amplitude"),
+            "amplitude": normalise_feature(
+                "amplitude"
+            ),
         }
 
         def smooth(
             current: float,
             target: float,
         ) -> float:
+
             rate = (
                 14.0 if target > current else 5.0
             )
@@ -669,73 +733,107 @@ class ModernGLEngine(BaseEngine):
 
         self.update_uniforms()
 
-    def update_uniforms(self) -> None:
-        self.program["time"].value = (
-            self.animation_time
-        )
+    def update_uniforms(self):
 
-        self.program["bass"].value = (
-            self.bass_level
-        )
+        w, h = self.window.buffer_size
 
-        self.program["mid"].value = (
-            self.mid_level
-        )
+        for program in (
+            self.background,
+            self.particles,
+            self.button,
+        ):
 
-        self.program["treble"].value = (
-            self.treble_level
-        )
+            program["resolution"].value = (
+                float(w),
+                float(h),
+            )
 
-        self.program["onset"].value = (
-            self.onset_level
-        )
+            program["palette"].write(
+                self.current_palette.astype(
+                    "f4"
+                ).tobytes()
+            )
 
-        self.program["amplitude"].value = (
+        self.background["amplitude"].value = (
             self.amplitude_level
         )
 
-        self.program["resolution"].value = (
-            float(self.width),
-            float(self.height),
+        for name in (
+            "bass",
+            "mid",
+            "treble",
+            "onset",
+            "amplitude",
+        ):
+
+            self.particles[name].value = getattr(
+                self,
+                name + "_level",
+            )
+
+        self.particles["time"].value = (
+            self.animation_time
         )
 
-        self.program["palette"].write(
-            self.current_palette.astype(
-                "f4"
-            ).tobytes()
+        self.particles["burst"].value = (
+            self.burst_time
         )
 
-    def render(self) -> None:
-        self.ctx.clear(
-            0.02,
-            0.01,
-            0.03,
-            1.0,
+    def render(self):
+
+        w, h = self.window.buffer_size
+
+        self.ctx.viewport = (
+            0, 0, w, h
         )
 
-        self.vao.render(
+        self.ctx.disable(
+            moderngl.BLEND
+        )
+
+        self.background_vao.render(
+            mode=moderngl.TRIANGLE_STRIP
+        )
+
+        self.ctx.enable(
+            moderngl.BLEND
+            | moderngl.PROGRAM_POINT_SIZE
+        )
+
+        self.ctx.blend_func = (
+            moderngl.ONE,
+            moderngl.ONE,
+        )
+
+        self.particle_vao.render(
+            mode=moderngl.POINTS
+        )
+
+        self.ctx.disable(
+            moderngl.BLEND
+        )
+
+        self.label.use(location=0)
+
+        self.button_vao.render(
             mode=moderngl.TRIANGLE_STRIP
         )
 
         self.window.swap_buffers()
 
-        size = self.window.size
+    def teardown(self):
 
-        if tuple(size) != (
-            self.width,
-            self.height,
+        for resource in (
+            self.background_vao,
+            self.particle_vao,
+            self.button_vao,
+            self.vbo,
+            self.particle_vbo,
+            self.label,
+            self.background,
+            self.particles,
+            self.button,
         ):
-            self.width, self.height = size
+            resource.release()
 
-            self.ctx.viewport = (
-                0,
-                0,
-                self.width,
-                self.height,
-            )
-
-    def teardown(self) -> None:
-        self.vao.release()
-        self.vbo.release()
-        self.program.release()
         self.window.close()
